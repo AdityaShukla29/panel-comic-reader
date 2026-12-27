@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Panel</title>
+<meta name="description" content="A comic reader for CBR and CBZ files that works offline.">
+<meta name="theme-color" content="#121014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121014;--deck:#1b181f;--line:#2c2832;--ink:#f3eee6;--mute:#a59fae;--paper:#f4ecd8;--red:#ff4a3d;--yel:#ffd23f;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;min-width:44px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;touch-action:manipulation}
+button:hover{background:#ffffff12}
+button:focus-visible,input:focus-visible,#stage:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+#stage:focus{outline:none}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hide{display:none!important}
+
+header{display:flex;align-items:center;gap:4px;padding:calc(6px + var(--st)) calc(10px + var(--sr)) 6px calc(10px + var(--sl));background:var(--deck);border-bottom:1px solid var(--line);z-index:3}
+.logo{font:400 30px/1 Bangers,Impact,sans-serif;letter-spacing:1px;color:var(--yel);padding:0 6px;-webkit-text-stroke:1px #000;text-shadow:2px 2px 0 var(--red)}
+#name{flex:1;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.sp{flex:1}
+.grp{display:flex;gap:2px;align-items:center}
+.red{background:var(--red);color:#fff;font-weight:600;padding:0 16px}
+.red:hover{background:#ff6357}
+body.lib .rd,body.read .lb{display:none!important}
+
+main{flex:1;position:relative;overflow:hidden}
+
+/* library */
+#lib{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:24px calc(20px + var(--sr)) calc(32px + var(--sb)) calc(20px + var(--sl))}
+.hero{min-height:100%;display:grid;place-items:center}
+.drop{width:min(940px,100%);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.drop svg{width:100%;height:auto;filter:drop-shadow(0 18px 40px #000)}
+h1{font:400 clamp(40px,6vw,64px)/1 Bangers,Impact,sans-serif;letter-spacing:1px;margin:0 0 12px}
+.drop p{color:var(--mute);margin:0 0 22px;max-width:40ch}
+.big{font-size:17px;min-height:52px;padding:0 22px}
+.shelf{max-width:1240px;margin:0 auto}
+.shelf h2{font:400 36px/1 Bangers,Impact,sans-serif;letter-spacing:1px;margin:0}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.sh small{color:var(--mute);font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 20px}
+.card{position:relative;display:flex;flex-direction:column;gap:4px}
+.cv{padding:0;aspect-ratio:2/3;width:100%;border-radius:6px;overflow:hidden;background:var(--deck);box-shadow:0 12px 28px #0009;transition:transform .15s}
+.cv:hover{background:var(--deck);transform:translateY(-3px)}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv .ph{font:400 48px Bangers,sans-serif;color:var(--line)}
+.card b{font-weight:600;font-size:15px;line-height:1.3;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.card small{color:var(--mute);font-size:13px}
+.pr{display:block;height:4px;border-radius:3px;background:var(--line);overflow:hidden}
+.pr i{display:block;height:100%;background:var(--red)}
+.card.done .pr i{background:var(--yel)}
+.rm{position:absolute;top:-10px;right:-10px;background:var(--red);color:#fff;border-radius:50%;width:40px;height:40px;min-height:0;min-width:0;padding:0;font-size:24px;line-height:1;box-shadow:0 4px 10px #000a;display:none}
+body.editing .rm{display:inline-flex}
+body.editing .cv{animation:wig .3s infinite alternate}
+@keyframes wig{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.tip{margin-top:36px;color:var(--mute);font-size:14px;max-width:70ch}
+
+/* reader */
+#stage{position:absolute;inset:0;overflow:auto;display:flex;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#spread{margin:auto;display:flex;gap:4px;padding:12px;flex:none}
+#spread img{display:block;height:auto;max-width:none;box-shadow:0 10px 40px #000a;background:#fff;-webkit-user-drag:none;pointer-events:none}
+footer{background:var(--deck);border-top:1px solid var(--line);padding:6px calc(10px + var(--sr)) calc(6px + var(--sb)) calc(10px + var(--sl));display:flex;align-items:center;gap:10px;z-index:3}
+body.lib footer{display:none}
+#pg{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);white-space:nowrap;min-width:72px;text-align:center}
+input[type=range]{flex:1;accent-color:var(--red);height:44px}
+#thumbs{position:absolute;left:0;right:0;bottom:0;height:160px;background:#0d0b0ff2;border-top:1px solid var(--line);display:flex;gap:8px;overflow-x:auto;padding:12px calc(12px + var(--sr)) 12px calc(12px + var(--sl));z-index:4}
+#thumbs button{flex:none;padding:0;height:100%;min-width:0;border-radius:4px;overflow:hidden;position:relative;opacity:.55}
+#thumbs button.on{opacity:1;outline:3px solid var(--yel);outline-offset:-3px}
+#thumbs img{height:100%;width:auto;display:block}
+#thumbs span{position:absolute;bottom:3px;right:3px;background:#000c;font-size:12px;padding:0 5px;border-radius:4px}
+body.imm header,body.imm footer,body.imm #thumbs{display:none!important}
+
+#busy{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:6}
+.bar{width:min(380px,80vw)}
+.bar b{display:block;font:400 28px Bangers,sans-serif;letter-spacing:1px;margin-bottom:10px;color:var(--yel)}
+.track{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--red) 0 10px,#ff6a5f 10px 20px);transition:width .15s}
+.bar small{display:block;margin-top:8px;color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:fixed;left:50%;top:calc(70px + var(--st));transform:translateX(-50%);background:var(--paper);color:#1b1410;padding:10px 18px;border-radius:12px;font-weight:600;font-size:15px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+body.drag main::after{content:"Drop to add";position:absolute;inset:12px;display:grid;place-items:center;border:3px dashed var(--yel);border-radius:16px;font:400 48px Bangers,sans-serif;color:var(--yel);background:#121014cc;z-index:9}
+
+@media(max-width:720px){.drop{grid-template-columns:minmax(0,1fr)}.drop svg{max-width:380px;margin:auto}.logo{font-size:24px}.wide{display:none!important}#grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:20px 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="lib">
+<header>
+  <button class="rd" id="bBack" title="Library (Esc)" aria-label="Back to library"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span class="wide">Library</span></button>
+  <span class="logo lb">Panel</span>
+  <span class="sp lb"></span>
+  <span id="name" class="rd"></span>
+  <div class="grp rd">
+    <button id="bFit" title="Fit (F)"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fitL">Page</span></button>
+    <button id="bTwo" aria-pressed="false" title="Two-page spread (D)" aria-label="Two-page spread"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h8v14H3zM13 5h8v14h-8z"/></svg></button>
+    <button id="bRtl" aria-pressed="false" title="Manga mode, right to left (M)"><svg class="i" viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></svg><span class="wide">RTL</span></button>
+    <button id="bZo" class="wide" title="Zoom out (−)" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+    <button id="bZi" class="wide" title="Zoom in (+)" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
+    <button id="bGrid" aria-pressed="false" title="Page strip (T)" aria-label="Page strip"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+    <button id="bImm" title="Hide controls (Enter)" aria-label="Hide controls"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+  </div>
+  <button class="lb hide" id="bEdit">Edit</button>
+  <button class="red lb" id="bAdd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add comics</button>
+  <input type="file" id="file" multiple hidden>
+</header>
+
+<main>
+  <div id="lib">
+    <div class="hero" id="hero">
+      <div class="drop">
+        <svg viewBox="0 0 400 300" aria-hidden="true">
+          <defs>
+            <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#ffb21f"/></pattern>
+            <pattern id="dots2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.6" fill="#2a4fd6"/></pattern>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d7bff"/><stop offset="1" stop-color="#8fb6ff"/></linearGradient>
+          </defs>
+          <rect x="6" y="6" width="388" height="288" rx="6" fill="#f4ecd8"/>
+          <rect x="18" y="18" width="220" height="150" fill="url(#sky)" stroke="#111" stroke-width="5"/>
+          <rect x="18" y="18" width="220" height="150" fill="url(#dots2)" opacity=".35"/>
+          <path d="M18 168v-50h22v-20h18v30h16v-46h26v66h14v-28h24v48h18v-60h28v40h18v-14h16v34z" fill="#1b2442"/>
+          <path d="M84 168v-82h26v82M178 168v-60h28v60" fill="#253259"/>
+          <g fill="#ffd23f"><rect x="90" y="96" width="5" height="6"/><rect x="100" y="110" width="5" height="6"/><rect x="186" y="118" width="5" height="6"/><rect x="194" y="132" width="5" height="6"/><rect x="90" y="128" width="5" height="6"/></g>
+          <path d="M150 60c10-22 40-22 46-4 16-2 22 18 8 22h-62c-10 0-8-16 8-18z" fill="#fff" opacity=".9"/>
+          <rect x="250" y="18" width="132" height="150" fill="#ffd23f" stroke="#111" stroke-width="5"/>
+          <rect x="250" y="18" width="132" height="150" fill="url(#dots)" opacity=".7"/>
+          <path d="M316 34l12 26 26-12-8 28 28 8-26 14 16 24-30-4-2 30-18-22-20 20-2-30-28 4 16-24-24-16 28-6-6-28 24 14z" fill="#ff4a3d" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+          <text x="316" y="106" text-anchor="middle" font-family="Bangers,Impact,sans-serif" font-size="38" fill="#fff" stroke="#111" stroke-width="2" transform="rotate(-8 316 100)">POW!</text>
+          <rect x="18" y="180" width="364" height="102" fill="#fff6e6" stroke="#111" stroke-width="5"/>
+          <rect x="18" y="180" width="364" height="102" fill="url(#dots)" opacity=".18"/>
+          <circle cx="70" cy="262" r="46" fill="#ff4a3d" stroke="#111" stroke-width="4"/>
+          <path d="M44 246c8-10 44-10 52 0" stroke="#111" stroke-width="7" fill="none"/>
+          <circle cx="58" cy="252" r="4" fill="#111"/><circle cx="82" cy="252" r="4" fill="#111"/>
+          <path d="M136 196h226a12 12 0 0 1 12 12v40a12 12 0 0 1-12 12H160l-30 18 8-18a12 12 0 0 1-12-12v-40a12 12 0 0 1 12-12z" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+          <text x="254" y="236" text-anchor="middle" font-family="Bangers,Impact,sans-serif" font-size="27" fill="#111" letter-spacing="1">ADD YOUR FIRST COMIC!</text>
+        </svg>
+        <div>
+          <h1>Your comic shelf.</h1>
+          <p>Add .cbr and .cbz files from Files, iCloud Drive or a USB drive. They stay on this device, so you can read them offline, and Panel remembers your page in each one.</p>
+          <button class="red big" id="bAdd2"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add comics</button>
+        </div>
+      </div>
+    </div>
+    <div class="shelf hide" id="shelf">
+      <div class="sh"><h2>Your shelf</h2><small id="count"></small></div>
+      <div id="grid"></div>
+      <p class="tip">Tap the left or right edge of a page to turn it, or swipe. Tap the middle to hide the controls, and pinch to zoom. With a keyboard: ← → turn pages, F changes the fit, D shows two pages, M reads right to left.</p>
+    </div>
+  </div>
+
+  <div id="stage" tabindex="0" class="hide"><div id="spread"></div></div>
+  <div id="thumbs" class="hide"></div>
+  <div id="busy" class="hide"><div class="bar"><b id="bt">Unpacking…</b><div class="track"><i id="bp"></i></div><small id="bs"></small></div></div>
+</main>
+
+<footer>
+  <button id="bPrev" aria-label="Previous page"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <input type="range" id="slider" min="1" max="1" value="1" aria-label="Page">
+  <span id="pg">0 / 0</span>
+  <button id="bNext" aria-label="Next page"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+</footer>
+<div id="toast"></div>
+
+<script src="wasm.js"></script>
+<script src="libs.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const body = document.body, stage = $('stage'), spread = $('spread');
+const IMG = /\.(jpe?g|png|gif|webp|bmp|avif)$/i;
+const FITS = ['p', 'w', 'o'], FITN = { p: 'Page', w: 'Width', o: 'Original' };
+const cmp = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mime = n => ({ png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif' }[n.split('.').pop().toLowerCase()] || 'image/jpeg');
+const skip = n => /(^|\/)(__MACOSX|\.)/.test(n);
+const tick = () => new Promise(r => setTimeout(r, 0));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const clean = n => n.replace(/\.(cb[rz]|rar|zip)$/i, '').replace(/_/g, ' ');
+const size = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB';
+const pref = {
+  get(k, d) { try { const v = localStorage.getItem('panel:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('panel:' + k, JSON.stringify(v)); } catch {} }
+};
+const st = { pages: [], i: 0, fit: FITS.includes(pref.get('fit')) ? pref.get('fit') : 'p', two: pref.get('two', false), rtl: pref.get('rtl', false), zoom: 1, meta: null, token: 0 };
+let wasmBin = null, coverURLs = [];
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); }
+function busy(title, on = true) { $('busy').classList.toggle('hide', !on); if (on) { $('bt').textContent = title; prog(0, 1, ''); } }
+function prog(d, t, label) { $('bp').style.width = (t ? d / t * 100 : 0) + '%'; $('bs').textContent = label; }
+function errMsg(e) {
+  if (e?.name === 'QuotaExceededError') return 'Not enough storage space on this device';
+  if (e?.reason === 'ERAR_MISSING_PASSWORD' || e?.reason === 'ERAR_BAD_PASSWORD') return 'This archive is password protected';
+  return e?.message || 'Could not open that file';
+}
+
+/* ---------- storage (IndexedDB) ---------- */
+const DB = new Promise((res, rej) => {
+  const r = indexedDB.open('panel', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('files'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+function idb(store, mode, fn) {
+  return DB.then(d => new Promise((res, rej) => {
+    const t = d.transaction(store, mode), req = fn(t.objectStore(store));
+    t.oncomplete = () => res(req && req.result); t.onerror = t.onabort = () => rej(t.error);
+  }));
+}
+const allMeta = () => idb('meta', 'readonly', s => s.getAll());
+const getMeta = id => idb('meta', 'readonly', s => s.get(id));
+const putMeta = m => idb('meta', 'readwrite', s => s.put(m));
+const getFile = id => idb('files', 'readonly', s => s.get(id));
+const putFile = (id, b) => idb('files', 'readwrite', s => s.put(b, id));
+async function removeComic(id) { await idb('files', 'readwrite', s => s.delete(id)); await idb('meta', 'readwrite', s => s.delete(id)); }
+
+/* ---------- archives ---------- */
+function b64ToBuf(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+function kind(buf) {
+  const s = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+  if (s[0] === 0x50 && s[1] === 0x4b) return 'zip';
+  if (s[0] === 0x52 && s[1] === 0x61 && s[2] === 0x72 && s[3] === 0x21) return 'rar';
+  if (s[0] === 0x37 && s[1] === 0x7a) throw new Error('7-Zip (CB7) files are not supported yet');
+  throw new Error('This doesn’t look like a CBR or CBZ file');
+}
+async function unpack(buf, onlyFirst, onProg) {
+  let out = [];
+  if (kind(buf) === 'zip') {
+    let want = null;
+    if (onlyFirst) {
+      const names = [];
+      ComicLibs.unzipSync(new Uint8Array(buf), { filter: f => { if (IMG.test(f.name) && !skip(f.name)) names.push(f.name); return false; } });
+      want = new Set(names.sort(cmp).slice(0, 1));
+    }
+    const files = ComicLibs.unzipSync(new Uint8Array(buf), { filter: f => IMG.test(f.name) && !skip(f.name) && (!want || want.has(f.name)) });
+    out = Object.entries(files).filter(([, d]) => d.length).map(([name, data]) => ({ name, data }));
+  } else {
+    wasmBin ||= b64ToBuf(window.UNRAR_WASM);
+    const ex = await ComicLibs.createExtractorFromData({ wasmBinary: wasmBin, data: buf });
+    let names = [...ex.getFileList().fileHeaders].filter(h => !h.flags.directory && IMG.test(h.name) && !skip(h.name)).map(h => h.name).sort(cmp);
+    if (onlyFirst) names = names.slice(0, 1);
+    if (names.length) for (const f of ex.extract({ files: names }).files) {
+      if (f.extraction) out.push({ name: f.fileHeader.name, data: f.extraction });
+      onProg?.(out.length, names.length);
+      if (out.length % 4 === 0) await tick();
+    }
+  }
+  if (!out.length) throw new Error('No images found in this archive');
+  return out.sort((a, b) => cmp(a.name, b.name));
+}
+async function makeCover(page) {
+  const url = URL.createObjectURL(new Blob([page.data], { type: mime(page.name) }));
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const w = 360, h = Math.round(w * img.naturalHeight / img.naturalWidth);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+  } catch { return null; } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- library ---------- */
+async function addFiles(list) {
+  const files = [...list]; if (!files.length) return;
+  busy(files.length > 1 ? `Adding ${files.length} comics…` : 'Adding to your shelf…');
+  let last = null, added = 0;
+  for (const [n, file] of files.entries()) {
+    prog(n, files.length, file.name);
+    try {
+      const buf = await file.arrayBuffer();
+      const first = await unpack(buf, true);
+      const cover = await makeCover(first[0]);
+      const id = file.name + ':' + file.size;
+      await putFile(id, new Blob([buf]));
+      const old = await getMeta(id);
+      await putMeta(old ? { ...old, cover } : { id, name: clean(file.name), size: file.size, added: Date.now(), opened: 0, pos: 0, pages: 0, cover });
+      last = id; added++;
+    } catch (e) { console.error(e); toast(`${file.name}: ${errMsg(e)}`); await wait(1800); }
+  }
+  prog(1, 1, '');
+  busy('', false);
+  try { navigator.storage?.persist?.(); } catch {}
+  await renderLib();
+  if (files.length === 1 && last) openComic(last);
+  else if (added) toast(`Added ${added} comic${added > 1 ? 's' : ''}`);
+}
+
+async function renderLib() {
+  let items = [];
+  try { items = await allMeta(); } catch (e) { console.error(e); toast('Storage is unavailable, so comics can’t be saved here'); }
+  items.sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
+  coverURLs.forEach(u => URL.revokeObjectURL(u)); coverURLs = [];
+  $('hero').classList.toggle('hide', items.length > 0);
+  $('shelf').classList.toggle('hide', !items.length);
+  $('bEdit').classList.toggle('hide', !items.length);
+  if (!items.length) setEditing(false);
+  $('count').textContent = `${items.length} comic${items.length === 1 ? '' : 's'} · ${size(items.reduce((s, m) => s + m.size, 0))}`;
+  $('grid').innerHTML = items.map(m => {
+    const u = m.cover ? URL.createObjectURL(m.cover) : ''; if (u) coverURLs.push(u);
+    const done = m.pages && m.pos + 1 >= m.pages;
+    const pct = m.pages ? Math.round((m.pos + 1) / m.pages * 100) : 0;
+    const label = !m.pages ? 'New' : done ? 'Finished' : `Page ${m.pos + 1} of ${m.pages}`;
+    const id = esc(m.id), nm = esc(m.name);
+    return `<div class="card${done ? ' done' : ''}">
+      <button class="cv" data-open="${id}" aria-label="Read ${nm}">${u ? `<img src="${u}" alt="">` : '<span class="ph">?</span>'}</button>
+      <b>${nm}</b><small>${label}</small><span class="pr"><i style="width:${pct}%"></i></span>
+      <button class="rm" data-rm="${id}" aria-label="Remove ${nm}">×</button></div>`;
+  }).join('');
+}
+function setEditing(on) { body.classList.toggle('editing', on); $('bEdit').textContent = on ? 'Done' : 'Edit'; }
+
+$('grid').addEventListener('click', async e => {
+  const rm = e.target.closest('[data-rm]'), op = e.target.closest('[data-open]');
+  if (rm) { await removeComic(rm.dataset.rm); toast('Removed from your shelf'); renderLib(); }
+  else if (op && !body.classList.contains('editing')) openComic(op.dataset.open);
+});
+
+/* ---------- reader ---------- */
+async function openComic(id) {
+  busy('Opening…');
+  try {
+    const meta = await getMeta(id), blob = await getFile(id);
+    if (!meta || !blob) throw new Error('That comic is missing, try adding it again');
+    const raw = await unpack(await blob.arrayBuffer(), false, (d, t) => prog(d, t, `Page ${d} of ${t}`));
+    st.pages.forEach(p => URL.revokeObjectURL(p.url));
+    st.pages = raw.map(r => ({ url: URL.createObjectURL(new Blob([r.data], { type: mime(r.name) })) }));
+    st.meta = meta; meta.pages = st.pages.length; meta.opened = Date.now(); putMeta(meta);
+    st.zoom = 1;
+    $('name').textContent = meta.name;
+    $('slider').max = st.pages.length;
+    $('thumbs').innerHTML = st.pages.map((p, k) => `<button data-k="${k}" aria-label="Page ${k + 1}"><img loading="lazy" alt="" src="${p.url}"><span>${k + 1}</span></button>`).join('');
+    setEditing(false);
+    body.classList.replace('lib', 'read');
+    $('lib').classList.add('hide'); stage.classList.remove('hide');
+    go(Math.min(meta.pos || 0, st.pages.length - 1));
+    if (meta.pos > 0) toast(`Back to page ${meta.pos + 1}`);
+    stage.focus();
+  } catch (e) { console.error(e); toast(errMsg(e)); }
+  finally { busy('', false); }
+}
+function closeComic() {
+  st.token++;
+  st.pages.forEach(p => URL.revokeObjectURL(p.url)); st.pages = []; spread.innerHTML = ''; $('thumbs').innerHTML = '';
+  body.classList.remove('imm'); body.classList.replace('read', 'lib');
+  $('thumbs').classList.add('hide'); $('bGrid').setAttribute('aria-pressed', false);
+  stage.classList.add('hide'); $('lib').classList.remove('hide');
+  renderLib();
+}
+
+function shown() {
+  const out = [st.i];
+  if (st.two && st.i !== 0 && st.i + 1 < st.pages.length) out.push(st.i + 1);
+  return st.rtl ? out.reverse() : out;
+}
+function layout(keep) {
+  const imgs = [...spread.children]; if (!imgs.length) return;
+  const cx = keep && stage.scrollWidth ? (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth : 0;
+  const cy = keep && stage.scrollHeight ? (stage.scrollTop + stage.clientHeight / 2) / stage.scrollHeight : 0;
+  const gap = 4 * (imgs.length - 1), W = stage.clientWidth - 24 - gap, H = stage.clientHeight - 24;
+  const ar = imgs.map(i => (i.naturalWidth || 2) / (i.naturalHeight || 3)), sum = ar.reduce((a, b) => a + b, 0);
+  const h = st.fit === 'w' ? W / sum : st.fit === 'p' ? Math.min(H, W / sum) : null;
+  imgs.forEach((im, k) => im.style.width = Math.max(40, (h ? ar[k] * h : im.naturalWidth) * st.zoom) + 'px');
+  if (keep) { stage.scrollLeft = cx * stage.scrollWidth - stage.clientWidth / 2; stage.scrollTop = cy * stage.scrollHeight - stage.clientHeight / 2; }
+}
+async function render() {
+  const n = st.pages.length; if (!n) return;
+  const tok = ++st.token, ks = shown();
+  const imgs = ks.map(k => { const im = new Image(); im.alt = 'Page ' + (k + 1); im.src = st.pages[k].url; return im; });
+  const s = ks.slice().sort((a, b) => a - b);
+  $('pg').textContent = (s.length > 1 ? `${s[0] + 1}–${s[1] + 1}` : s[0] + 1) + ' / ' + n;
+  $('slider').value = st.i + 1;
+  $('slider').style.direction = st.rtl ? 'rtl' : 'ltr';
+  $('fitL').textContent = FITN[st.fit];
+  $('bTwo').setAttribute('aria-pressed', st.two); $('bRtl').setAttribute('aria-pressed', st.rtl);
+  document.querySelectorAll('#thumbs button').forEach((b, k) => b.classList.toggle('on', s.includes(k)));
+  if (!$('thumbs').classList.contains('hide')) document.querySelector('#thumbs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  await Promise.all(imgs.map(im => im.decode().catch(() => {})));
+  if (tok !== st.token) return;
+  spread.replaceChildren(...imgs);
+  layout(false);
+  stage.scrollTo(st.rtl ? stage.scrollWidth : 0, 0);
+  for (const k of [st.i + 1, st.i + 2, st.i + 3]) if (st.pages[k]) new Image().src = st.pages[k].url;
+  if (st.meta) { st.meta.pos = st.i; clearTimeout(render.h); const m = st.meta; render.h = setTimeout(() => putMeta(m).catch(() => {}), 300); }
+}
+function go(i) {
+  if (st.two && i > 0 && i % 2 === 0) i -= 1; // spreads: cover | 2–3 | 4–5 …
+  st.i = Math.max(0, Math.min(st.pages.length - 1, i));
+  render();
+}
+const step = () => st.two && st.i !== 0 ? 2 : 1;
+function next() { if (st.i + step() >= st.pages.length) return toast('That’s the last page'); go(st.i + step()); }
+function prev() { if (st.i === 0) return toast('That’s the cover'); go(st.two && st.i > 1 ? st.i - 2 : st.i - 1); }
+const left = () => st.rtl ? next() : prev();
+const right = () => st.rtl ? prev() : next();
+
+const setFit = () => { st.fit = FITS[(FITS.indexOf(st.fit) + 1) % 3]; st.zoom = 1; pref.set('fit', st.fit); render(); toast('Fit: ' + FITN[st.fit]); };
+const setTwo = () => { st.two = !st.two; pref.set('two', st.two); go(st.i); toast(st.two ? 'Two-page spread' : 'Single page'); };
+const setRtl = () => { st.rtl = !st.rtl; pref.set('rtl', st.rtl); render(); toast(st.rtl ? 'Manga mode: right to left' : 'Left to right'); };
+const setZoom = z => { st.zoom = Math.max(1, Math.min(5, z)); layout(true); };
+const zoomBy = d => { setZoom(+(st.zoom + d).toFixed(2)); toast(Math.round(st.zoom * 100) + '%'); };
+const thumbs = () => { const t = $('thumbs'); t.classList.toggle('hide'); $('bGrid').setAttribute('aria-pressed', !t.classList.contains('hide')); render(); };
+const imm = () => { body.classList.toggle('imm'); setTimeout(() => layout(true), 0); if (body.classList.contains('imm') && !pref.get('immTold')) { toast('Tap the middle of the page to bring the controls back'); pref.set('immTold', true); } };
+
+/* ---------- input ---------- */
+$('bAdd').onclick = $('bAdd2').onclick = () => $('file').click();
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('bEdit').onclick = () => setEditing(!body.classList.contains('editing'));
+$('bBack').onclick = closeComic;
+$('bFit').onclick = setFit; $('bTwo').onclick = setTwo; $('bRtl').onclick = setRtl;
+$('bZi').onclick = () => zoomBy(.25); $('bZo').onclick = () => zoomBy(-.25);
+$('bGrid').onclick = thumbs; $('bImm').onclick = imm;
+$('bPrev').onclick = left; $('bNext').onclick = right;
+$('slider').oninput = e => go(+e.target.value - 1);
+$('thumbs').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.k); };
+
+let pinch = null, sx = 0, sy = 0, swiped = false, lastTap = 0;
+const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+stage.addEventListener('click', e => {
+  if (swiped) { swiped = false; return; }
+  const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+  if (x < .3) left(); else if (x > .7) right();
+  else {
+    const now = Date.now();
+    if (now - lastTap < 300) { clearTimeout(stage.th); lastTap = 0; setZoom(st.zoom > 1 ? 1 : 2); return; }
+    lastTap = now; clearTimeout(stage.th); stage.th = setTimeout(imm, 300);
+  }
+});
+stage.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) pinch = { d: dist(e.touches), z: st.zoom };
+  else { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+}, { passive: true });
+stage.addEventListener('touchmove', e => {
+  if (pinch && e.touches.length === 2) { e.preventDefault(); const z = pinch.z * dist(e.touches) / pinch.d; cancelAnimationFrame(pinch.f); pinch.f = requestAnimationFrame(() => setZoom(z)); }
+}, { passive: false });
+stage.addEventListener('touchend', e => {
+  if (pinch) { if (e.touches.length < 2) { pinch = null; swiped = true; setTimeout(() => swiped = false, 400); } return; }
+  if (e.changedTouches.length !== 1) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  const canPan = stage.scrollWidth > stage.clientWidth + 2;
+  if (!canPan && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; setTimeout(() => swiped = false, 400); dx < 0 ? right() : left(); }
+}, { passive: true });
+stage.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); setZoom(st.zoom * (e.deltaY < 0 ? 1.08 : .93)); } }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+const ro = new ResizeObserver(() => layout(true)); ro.observe(stage);
+
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!body.classList.contains('read')) { if (e.key === 'o') $('file').click(); return; }
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const fn = {
+    ArrowLeft: left, ArrowRight: right, PageDown: next, PageUp: prev, a: left,
+    ' ': () => { const end = stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 4; if (e.shiftKey) prev(); else if (end) next(); else stage.scrollBy({ top: stage.clientHeight * .85, behavior: 'smooth' }); },
+    Home: () => go(0), End: () => go(st.pages.length - 1),
+    f: setFit, d: setTwo, m: setRtl, t: thumbs, Enter: imm,
+    '+': () => zoomBy(.25), '=': () => zoomBy(.25), '-': () => zoomBy(-.25), '0': () => setZoom(1),
+    Escape: () => body.classList.contains('imm') ? imm() : !$('thumbs').classList.contains('hide') ? thumbs() : closeComic()
+  }[k];
+  if (fn) { e.preventDefault(); fn(); }
+});
+
+let dc = 0;
+addEventListener('dragenter', e => { e.preventDefault(); dc++; body.classList.add('drag'); });
+addEventListener('dragleave', () => { if (--dc <= 0) { dc = 0; body.classList.remove('drag'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dc = 0; body.classList.remove('drag'); addFiles(e.dataTransfer.files); });
+
+renderLib();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
